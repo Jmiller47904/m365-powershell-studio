@@ -241,3 +241,13 @@ The reusable ES module and CLI also power a browser/desktop preview. The UI show
 up to 100 row details while its totals cover the entire file. Passing preflight
 means only that the local CSV contract is ready for script review; it is not a
 tenant validation and does not enable execution.
+
+## Aggregate CSV review export (source preview)
+
+Run `node scripts/csv-preflight.mjs users.csv --summary` to explicitly produce
+counts only for a review ticket. The summary excludes names, UPNs, passwords,
+row numbers and input-derived findings; the default detailed preview is unchanged.
+Exit codes remain 0 for locally reviewable, 2 for blocked, and 1 for malformed input.
+This CLI feature runs locally without tenant execution or automatic persistence.
+Redirect output only when you intend to save it; even aggregate counts may be sensitive.
+It does not validate tenant state or provide rollback.
