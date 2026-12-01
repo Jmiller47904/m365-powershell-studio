@@ -23,3 +23,5 @@ export interface CsvPreflightPlan {
 }
 
 export function planUserCreation(text: string): CsvPreflightPlan;
+
+export function summarizeUserCreation(text: string): Pick<CsvPreflightPlan, 'mode' | 'summary' | 'canProceedToReview' | 'limitations'>;
