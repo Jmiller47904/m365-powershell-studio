@@ -46,9 +46,22 @@ test('CLI exit codes distinguish reviewable, blocked and malformed input', async
   try {
     for (const [text, status] of [[header+'\nDemo,demo@example.com,demo,SECRET',0],[header+'\nDemo,invalid,demo,SECRET',2],['a\n"SECRET',1]]) {
       fs.writeFileSync(file,text);
-      const result = spawnSync(process.execPath,[cli,file],{encoding:'utf8'});
+      for (const option of [[], ['--summary']]) {
+      const result = spawnSync(process.execPath,[cli,file,...option],{encoding:'utf8'});
       assert.equal(result.status,status);
       assert.ok(!(result.stdout+result.stderr).includes('SECRET'));
+      if (option.length && status !== 1) assert.equal(Object.hasOwn(JSON.parse(result.stdout),'rows'),false);
+      }
     }
   } finally { fs.rmSync(dir,{recursive:true,force:true}); }
+});
+
+
+test('aggregate export excludes identifiers and all input-derived findings', async () => {
+  const { summarizeUserCreation } = await import('../lib/csv-preflight.mjs');
+  const csv = 'DisplayName,UserPrincipalName,MailNickname,TemporaryPassword\nPrivate Person,private@example.com,private,SecretPassword!\nOther,private@example.com,other,AnotherSecret!';
+  const summary = summarizeUserCreation(csv);
+  assert.deepEqual(summary.summary, {total: 2, readyForReview: 0, blocked: 2});
+  assert.equal(summary.canProceedToReview, false);
+  for (const value of ['Private Person','private@example.com','SecretPassword','AnotherSecret','Duplicate UPN']) assert.equal(JSON.stringify(summary).includes(value), false);
 });
