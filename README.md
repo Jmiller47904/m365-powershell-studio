@@ -1,243 +1,109 @@
 # M365 PowerShell Studio
 
-M365 PowerShell Studio is a VS Code-inspired workspace for building safer,
-repeatable PowerShell automation across Microsoft 365.
+A VS Code-style workspace for building, reviewing, and exporting Microsoft 365 PowerShell scripts, with safety guards built in. It generates scripts locally; it never connects to your tenant.
 
-The current experience includes:
+[![Build M365 PowerShell Studio](https://github.com/Jmiller47904/m365-powershell-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/Jmiller47904/m365-powershell-studio/actions/workflows/ci.yml)
+![Status: beta](https://img.shields.io/badge/status-beta-8a7cf6)
+![Node.js 22.13+](https://img.shields.io/badge/node-%3E%3D22.13-339933)
+![Next.js 16](https://img.shields.io/badge/Next.js-16-000000)
 
-- Entra ID, Exchange Online, Teams, SharePoint Online, Microsoft Graph, Intune,
-  and Security & Compliance service libraries
-- Editable PowerShell with lightweight syntax highlighting
-- Guided script-builder controls for CSV-driven Entra ID user creation; usage
-  location and first-sign-in password-change choices are written into the
-  reviewed script when **Generate script** is selected
-- Microsoft Graph permission guidance and admin-consent notes
-- WhatIf protection, validation, error handling, and disconnect cleanup in
-  generated scripts
-- One reviewed create-user template, recent scripts, terminal validation
-  feedback, copy, and .ps1 export. Other quick-template cards are visibly
-  marked as planned and cannot generate placeholder scripts.
+**Download:** no prebuilt installers or hosted demo yet. Watch [Releases](https://github.com/Jmiller47904/m365-powershell-studio/releases) or [run it locally](#quickstart) in a couple of minutes.
 
-The browser's local review checks the generated execution guard, ShouldProcess
-placement, Graph connection cleanup, and supported Graph mutation commands. It
-does not run PowerShell or bundle PSScriptAnalyzer, and it does not claim full
-PowerShell syntax or tenant validation. Exported scripts still require review in
-PowerShell 7 and should be checked with PSScriptAnalyzer where available.
+![M365 PowerShell Studio showing the script library, a generated New-EntraUsers.ps1 script, the Create users from CSV builder, and the local review terminal](docs/images/studio.png)
 
-## Run locally
+## Features
 
-Requirements: Node.js 22.13.0 or newer, Linux utilities flock, curl, and GNU
-timeout.
+- **Editor and script library**: editable PowerShell with lightweight syntax highlighting, a service explorer (Entra ID, Exchange Online, Teams, SharePoint Online, Microsoft Graph, Intune, Security & Compliance), recent scripts, copy, and `.ps1` export.
+- **Guided "Create users from CSV" builder**: choose usage location and the force-password-change setting, then **Generate script** to write them into a reviewed template for Entra ID user creation via Microsoft Graph.
+- **Safe-by-default generated scripts**:
+  - Running the script without `-Execute` only prints planned actions; it does not open a Graph connection.
+  - `-Execute -WhatIf` keeps PowerShell's `ShouldProcess` preview available before a real write.
+  - Requests the least-privileged `User.Create` scope, sets `$ErrorActionPreference = "Stop"`, and disconnects from Graph on completion.
+- **Local CSV preflight**: reads a selected CSV in the browser to report row-level problems (missing fields, basic UPN/alias issues, case-insensitive duplicates). The file is never uploaded, stored, or embedded in the script, and temporary passwords never appear in the report.
+- **Local script review**: checks the execution guard, `ShouldProcess` placement, Graph disconnect cleanup, and supported Graph mutation commands.
+- **Permissions panel**: shows the required Graph scope and admin-consent notes for the current script.
+- **Runs as a web app, installable PWA, or Electron desktop shell** (Windows, macOS, Linux).
+
+Currently only the **Create a user** quick template generates code. The other cards (Add group members, Assign licenses, Mailbox permissions, Create a Team) are marked **Planned** and are disabled so they can't produce placeholder scripts.
+
+## What it doesn't do
+
+- It does not run PowerShell or connect to Microsoft 365 from the browser or desktop app. The status bar's "Local only" means exactly that.
+- It does not bundle PSScriptAnalyzer or validate full PowerShell syntax.
+- A passing CSV preflight does not verify domain ownership, existing accounts, Graph property rules, password policy, or effective permissions.
+- There is no automatic rollback.
+
+Review every exported script in PowerShell 7, run PSScriptAnalyzer where available, and use `-Execute -WhatIf` before an intentional run.
+
+## Quickstart
+
+Requires Node.js 22.13 or newer. The build helpers use Linux utilities (`flock`, `curl`, GNU `timeout`); on Windows, use WSL or the Docker image.
 
 ```bash
+git clone https://github.com/Jmiller47904/m365-powershell-studio.git
+cd m365-powershell-studio
 npm ci
 npm run dev
 ```
 
-Open the local address printed by the development server. The production
-artifact can be checked with:
+Open the local address printed by the dev server.
+
+### Docker
 
 ```bash
-npm run build
-npm test
+docker build -t m365-powershell-studio .
+docker run --rm -p 3000:3000 m365-powershell-studio
 ```
 
-## Project structure
+### Desktop (Electron)
 
-- app/page.tsx — editor, service explorer, builder panel, dialogs, and state
-- app/globals.css — dark IDE layout and responsive styling
-- app/layout.tsx — document metadata and font setup
-- tests/ — rendered-artifact smoke tests
-- scripts/ — bounded install, build, and artifact validation helpers
-
-The generated scripts are intentionally designed to be reviewed and exported
-before they are run against a tenant. They do not execute Microsoft 365
-changes from the browser.
-
-The builder can read a selected CSV locally to show row-level preflight results.
-It never uploads the file, stores it, embeds its path, or includes temporary
-passwords in the report. The exported script still requires the operator to pass
-`-CsvPath` at runtime, keeping the actual execution input in PowerShell.
-The reviewed template currently fixes `$ErrorActionPreference` to `Stop`; the
-interface does not present an alternate error policy until one is implemented.
-
-The status bar reports `Local only`; it does not imply a tenant connection.
-Only the create-user quick template currently generates code. Planned cards are
-disabled so they cannot silently substitute unrelated create-user commands.
-
-## Deployment strategy
-
-This repository is the source of truth. ChatGPT Sites is only one optional
-hosting target; the application does not require ChatGPT to run.
-
-### Web
-
-Run the Vinext server with npm run web:start after npm run build. The included
-Dockerfile can be deployed to any container host that supports Node.js 22.
-The same web app can also be adapted to a Node, Cloudflare, or other
-JavaScript hosting provider.
-
-The included web manifest and service worker make the app installable as a
-standalone PWA in compatible browsers.
-
-### Desktop
-
-The Electron shell provides Windows, macOS, and Linux builds while reusing the
-same web interface. During development:
-
-    npm run desktop:dev
-
-To launch the shell against a self-hosted web deployment:
-
-    M365_STUDIO_URL=https://your-host.example npm run desktop
-
-To build distributable installers:
-
-    npm run desktop:dist
-
-Electron and electron-builder are pinned to exact versions in `package.json` and
-`package-lock.json`, so desktop packaging uses the reviewed toolchain during clean
-installs instead of resolving a newer release implicitly.
-
-The shell accepts a URL through M365_STUDIO_URL or a --url command-line
-argument. This keeps the desktop app independent of any single hosting vendor.
-
-The generated PowerShell remains local to the browser or desktop shell. It is
-reviewed and exported by the user before it is run against a tenant.
-
-## Prerequisites
-
-- Node.js `>=22.13.0`
-- Linux with `flock`, `curl`, and GNU `timeout`
-
-## Sites Lifecycle
-
-The Sites lifecycle CLI runs the locked dependency install before returning this checkout. Edit the source under `app/`, then checkpoint when a coherent milestone is ready to inspect or share. The remote Sites builder runs `npm run build` against the pushed commit. Do not repeat install or build as a normal pre-checkpoint step.
-
-This starter does not use `wrangler.jsonc`.
-
-`install:ci` is intentionally a single, non-retrying `npm ci`. It refuses a concurrent install for the same project, consumes a matching image-seeded npm cache with `--prefer-offline` while retaining registry fallback for a missing cache object, otherwise downloads and verifies the complete vinext tarball recorded in `package-lock.json`, limits npm to one socket, and terminates a stalled install. `build` applies a short timeout and then validates the Sites artifact. These helpers target Linux and use GNU `timeout`; they are not native macOS scripts.
-
-Scripts that need writable project-scoped home, npm, XDG, and temporary paths use `scripts/sites-env.sh`. The `dev` and `start` scripts honor the caller's runtime environment and keep Wrangler logs inside the checkout. The generated `.sites-runtime/` directory is disposable and ignored by Git.
-
-## Included Shape
-
-- edit site code under `app/`
-- `app/chatgpt-auth.ts` provides optional dispatch-owned ChatGPT sign-in helpers
-- `.openai/hosting.json` declares optional Sites D1 and R2 bindings
-- `vite.config.ts` simulates declared bindings for local development
-- `db/index.ts` reads the D1 binding from the Cloudflare Worker environment
-- `db/schema.ts` starts intentionally empty
-- `examples/d1/` contains an optional D1 example surface
-- `drizzle.config.ts` supports local migration generation when needed
-
-## Workspace Auth Headers
-
-OpenAI workspace sites can read the current user's email from
-`oai-authenticated-user-email`.
-
-SIWC-authenticated workspace sites may also receive
-`oai-authenticated-user-full-name` when the user's SIWC profile has a non-empty
-`name` claim. The full-name value is percent-encoded UTF-8 and is accompanied by
-`oai-authenticated-user-full-name-encoding: percent-encoded-utf-8`.
-
-Treat the full name as optional and fall back to email when it is absent:
-
-```tsx
-import { headers } from "next/headers";
-
-export default async function Home() {
-  const requestHeaders = await headers();
-  const email = requestHeaders.get("oai-authenticated-user-email");
-  const encodedFullName = requestHeaders.get("oai-authenticated-user-full-name");
-  const fullName =
-    encodedFullName &&
-    requestHeaders.get("oai-authenticated-user-full-name-encoding") ===
-      "percent-encoded-utf-8"
-      ? decodeURIComponent(encodedFullName)
-      : null;
-
-  const displayName = fullName ?? email;
-  // ...
-}
+```bash
+npm run desktop:dev                                       # development
+M365_STUDIO_URL=https://your-host.example npm run desktop # point the shell at a self-hosted deployment
+npm run desktop:dist                                      # build installers (NSIS, DMG, AppImage)
 ```
 
-## Optional Dispatch-Owned ChatGPT Sign-In
+The shell also accepts `--url`. Electron and electron-builder are pinned to exact versions.
 
-Import the ready-to-use helpers from `app/chatgpt-auth.ts` when the site needs
-optional or required ChatGPT sign-in:
-
-- Use `getChatGPTUser()` for optional signed-in UI.
-- Use `requireChatGPTUser(returnTo)` for server-rendered pages that should send
-  anonymous visitors through Sign in with ChatGPT.
-- Use `chatGPTSignInPath(returnTo)` and `chatGPTSignOutPath(returnTo)` for
-  browser links or actions.
-- Pass a same-origin relative `returnTo` path for the destination after sign-in
-  or sign-out. The helper validates and safely encodes it.
-- Mark protected pages with `export const dynamic = "force-dynamic"` because
-  they depend on per-request identity headers.
-
-Dispatch owns `/signin-with-chatgpt`, `/signout-with-chatgpt`, `/callback`, the
-OAuth cookies, and identity header injection. Do not implement app routes for
-those reserved paths. Routes that do not import and call the helper remain
-anonymous-compatible.
-
-SIWC establishes identity only; it does not prove workspace membership. Use the
-Sites hosting platform's access policy controls for workspace-wide restrictions,
-or enforce explicit server-side membership or allowlist checks.
-
-Use SIWC for account pages, user-specific dashboards, saved records, and write
-actions tied to the current ChatGPT user. Leave public content anonymous.
-
-## Diagnostic Commands
-
-- `npm run install:ci`: perform the one bounded lockfile install
-- `npm run dev`: start the Vite/Vinext development server
-- `npm run build`: build and validate the deployable Sites artifact
-- `npm run start`: start the built Vinext application
-- `npm test`: build, validate, and verify the rendered development-preview metadata
-- `npm run validate:artifact`: recheck an existing artifact's manifest and ESM `default.fetch` export
-- `npm run db:generate`: generate Drizzle migrations after schema changes
-
-Use build and validation commands for targeted diagnosis after a remote failure, not as part of the normal checkpoint path.
-
-The timeout defaults can be overridden for a controlled canary with `SITES_INSTALL_TIMEOUT`, `SITES_INSTALL_KILL_AFTER`, `SITES_BUILD_TIMEOUT`, and `SITES_BUILD_KILL_AFTER`. A timeout fails the command; the helpers never retry an unchanged install or build.
-
-## Learn More
-
-- [vinext Documentation](https://github.com/cloudflare/vinext)
-- [Drizzle D1 Guide](https://orm.drizzle.team/docs/get-started/d1-new)
-
-## CSV preflight (CLI preview)
-
-Before reviewing/exporting a user-creation script, run:
+### CSV preflight from the command line
 
 ```bash
 node scripts/csv-preflight.mjs users.csv
-node --test tests/csv-preflight.test.mjs
 ```
 
-This dependency-free local tool checks the existing CSV contract:
-`DisplayName,UserPrincipalName,MailNickname,TemporaryPassword`. It handles quoted
-commas, doubled quotes, multiline fields, BOM and CRLF. It reports row numbers,
-missing fields, basic UPN/alias problems and case-insensitive duplicates. All rows
-sharing a duplicate UPN are blocked. It never connects to a tenant or runs PowerShell.
-Exit codes: 0 = locally ready for review, 2 = blocked/empty plan, 1 = malformed input
-or unreadable file. Output contains names/UPNs; save or share it intentionally.
-Passwords and unknown column values are never included in reports.
+Expected columns: `DisplayName,UserPrincipalName,MailNickname,TemporaryPassword`. Handles quoted commas, doubled quotes, multiline fields, BOM, and CRLF. Exit codes: `0` ready for review, `2` blocked or empty plan, `1` malformed or unreadable file. Output contains names and UPNs, so save or share it intentionally; passwords and unknown columns are never printed.
 
-A successful preflight does not verify domain ownership, existing tenant accounts,
-full Graph property rules, password strength/policy or effective permissions. The
-source CSV is still sensitive. Review the script and run it with `-WhatIf` first;
-this does not simulate Graph-side validation. No automatic rollback is offered.
+## Privacy and security
 
-[Microsoft Create user documentation](https://learn.microsoft.com/en-us/graph/api/user-post-users?view=graph-rest-1.0),
-reverified November 1, 2026, lists `User.Create` for delegated and application access.
-The generated script now requests that least-privileged scope. It imports the CSV and
-prints planned UPN actions locally by default without opening a Graph connection. An
-analyst must pass `-Execute` before it can connect or write; `-Execute -WhatIf` keeps
-PowerShell's ShouldProcess preview available before an intentional execution.
-The reusable ES module and CLI also power a browser/desktop preview. The UI shows
-up to 100 row details while its totals cover the entire file. Passing preflight
-means only that the local CSV contract is ready for script review; it is not a
-tenant validation and does not enable execution.
+- CSV files are read locally for preview only and never uploaded or stored. The exported script takes `-CsvPath` at runtime, so execution input stays in PowerShell.
+- Treat your source CSV as sensitive; it contains temporary passwords.
+- Generated scripts use delegated Microsoft Graph access with `User.Create`, per [Microsoft's create-user documentation](https://learn.microsoft.com/en-us/graph/api/user-post-users?view=graph-rest-1.0).
+
+## Development
+
+```bash
+npm run lint
+npm run test:preflight     # CSV preflight tests
+npm run test:safety        # script safety and review tests
+npm run build && npm test  # build, validate the artifact, and check rendered HTML
+```
+
+Project layout:
+
+- `app/page.tsx`: editor, service explorer, builder panel, dialogs, and state
+- `lib/csv-preflight.mjs`, `lib/script-review.mjs`: shared preflight and review logic (used by the UI and CLI)
+- `electron/`: desktop shell
+- `tests/`: unit and rendered-artifact tests
+- `scripts/`: bounded install, build, and artifact validation helpers
+
+### Hosting notes
+
+The repository is the source of truth; no specific host is required. `npm run build` followed by `npm run web:start` runs the Vinext server, and the Dockerfile works on any Node 22 container host. The project was started from a ChatGPT Sites template, so it also contains optional pieces for that platform: `.openai/hosting.json` (optional D1/R2 bindings), `app/chatgpt-auth.ts` (optional Sign in with ChatGPT helpers), `db/` and `examples/d1/` (Drizzle/D1 scaffolding), and timeout overrides for the install/build helpers (`SITES_INSTALL_TIMEOUT`, `SITES_BUILD_TIMEOUT`, and related variables). None of these are used by the current UI. See the [vinext docs](https://github.com/cloudflare/vinext) for runtime details.
+
+## Contributing
+
+Issues and pull requests are welcome. Please run the lint and test commands above before opening a PR, use synthetic users and domains in examples, and keep new templates behind the same guards: preview by default, explicit `-Execute`, `ShouldProcess`, least-privileged scopes, and cleanup.
+
+## License
+
+No license file has been added yet. Until a license is chosen, all rights are reserved by the author.
