@@ -241,3 +241,13 @@ The reusable ES module and CLI also power a browser/desktop preview. The UI show
 up to 100 row details while its totals cover the entire file. Passing preflight
 means only that the local CSV contract is ready for script review; it is not a
 tenant validation and does not enable execution.
+
+### December 21, 2026 — semver security maintenance (proposed)
+
+The lockfile updates semver within existing dependency ranges to patched 7.8.6
+and 6.3.2 releases for [GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6).
+This covers the Next.js/sharp production dependency and compatible build-tool
+copies. No direct dependencies or generated-script behavior change. Reinstall
+with `npm run install:ci`; verify with the CSV/safety tests, lint, `npm test`, and
+`npm audit --omit=dev`. This is source maintenance, not a published desktop release;
+no application-specific exploit or tenant exposure is claimed.
