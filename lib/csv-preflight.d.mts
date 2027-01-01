@@ -18,6 +18,7 @@ export interface CsvPreflightPlan {
     source: string;
     verifiedOn: string;
   };
+  warnings: string[];
   limitations: string[];
   rows: CsvPreflightRow[];
 }

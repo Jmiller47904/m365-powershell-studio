@@ -52,3 +52,14 @@ test('CLI exit codes distinguish reviewable, blocked and malformed input', async
     }
   } finally { fs.rmSync(dir,{recursive:true,force:true}); }
 });
+
+
+test('ignored columns produce a nonblocking warning without exposing names or values', () => {
+  const report = planUserCreation('DisplayName,UserPrincipalName,MailNickname,TemporaryPassword,PRIVATE_HEADER\nDemo,demo@example.com,demo,SECRET,PRIVATE_VALUE');
+  assert.equal(report.canProceedToReview, true);
+  assert.equal(report.warnings.length, 1);
+  assert.ok(!JSON.stringify(report).includes('PRIVATE_'));
+  assert.ok(!JSON.stringify(report).includes('SECRET'));
+  const standard = planUserCreation('DisplayName,UserPrincipalName,MailNickname,TemporaryPassword\nDemo,demo@example.com,demo,SECRET');
+  assert.deepEqual(standard.warnings, []);
+});
