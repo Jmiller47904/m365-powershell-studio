@@ -224,6 +224,7 @@ export default function Home() {
                 <div className="csv-plan-head"><b>{csvFileName||"CSV preflight"}</b><span>{csvPlan?.mode||"CHECK INPUT"}</span></div>
                 {csvError ? <p className="csv-error">{csvError}</p> : csvPlan && <>
                   <div className="csv-summary"><span>{csvPlan.summary.total} rows</span><span className="csv-ready">{csvPlan.summary.readyForReview} ready</span><span className={csvPlan.summary.blocked?"csv-blocked":"csv-ready"}>{csvPlan.summary.blocked} blocked</span></div>
+                  {csvPlan.warnings.map(warning=><p className="csv-warning" key={warning}>{warning}</p>)}
                   <p className="csv-scope">Graph {csvPlan.permissions.apiVersion} · {csvPlan.permissions.generatedScriptScope} · <a href={csvPlan.permissions.source} target="_blank" rel="noreferrer">Microsoft documentation</a></p>
                   <div className="csv-rows">{csvPlan.rows.slice(0,100).map(row=><div className={row.issues.length?"csv-row blocked":"csv-row"} key={`${row.line}-${row.userPrincipalName}`}><span>Line {row.line}</span><b>{row.userPrincipalName||"Missing UPN"}</b><small>{row.issues.length?row.issues.join(" "):"Ready for script review"}</small></div>)}</div>
                   {csvPlan.rows.length>100&&<p className="csv-scope">Showing the first 100 rows. The summary covers all rows.</p>}

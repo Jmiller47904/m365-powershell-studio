@@ -241,3 +241,20 @@ The reusable ES module and CLI also power a browser/desktop preview. The UI show
 up to 100 row details while its totals cover the entire file. Passing preflight
 means only that the local CSV contract is ready for script review; it is not a
 tenant validation and does not enable execution.
+
+## January 2027 preview: ignored-column warnings
+
+The proposed CSV preflight change warns when input contains columns outside
+DisplayName, UserPrincipalName, MailNickname and TemporaryPassword. The warning
+appears in the browser and the existing CLI JSON `warnings` array; names and
+values of extra columns are not disclosed. It is nonblocking and does not alter
+row validity, generated scripts, WhatIf behavior or permissions. Remove or review
+extra columns in the source CSV intentionally; the tool does not rewrite files.
+Use `node scripts/csv-preflight.mjs users.csv` or select the CSV in the builder.
+Run `npm run test:preflight` for acceptance checks. This is an unmerged source
+preview, not a published desktop release.
+
+Ranked roadmap: (1) ignored-column warnings (this PR, high value/low effort/low
+risk), (2) local batch splitting (medium value/medium effort/medium sensitive-file
+risk), (3) reversible-operation recovery plans (high value/high effort/high
+operational risk). No automatic tenant execution or rollback is introduced.
